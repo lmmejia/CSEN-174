@@ -340,24 +340,22 @@
   margin: 0;
 }
 
+.profile-modal button.profile-close {
+  margin-top: 1.15rem;
+}
+
 .profile-form-row {
   display: flex;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 0.85rem;
   margin: 0.35rem 0 0.15rem;
 }
 
 .profile-field {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
-}
-
-.profile-form-row .profile-field input,
-.profile-modal .profile-field input {
-  width: 100%;
-  margin: 0;
 }
 
 .profile-field-error,
@@ -377,10 +375,6 @@
 
 .profile-modal input.profile-input-invalid {
   border-color: #a33b2b;
-}
-
-.profile-form-row .profile-mini {
-  margin-top: 0.15rem;
 }
 
 .profile-modal .profile-requests {
@@ -405,6 +399,19 @@
   background: #fff;
   color: #6b513c;
   font: inherit;
+}
+
+.profile-modal .profile-form-row input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.profile-modal .profile-form-row .profile-mini {
+  flex: 0 0 auto;
+  margin: 0.2rem 0 0;
 }
 
 .profile-modal .signup-hidden {
