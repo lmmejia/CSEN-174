@@ -281,11 +281,13 @@ export default function Groups({ onClose }) {
 
       <h2 className="profile-subhead">Create a group</h2>
       <div className="profile-form-row">
-        <input
-          value={groupName}
-          onChange={(e) => setGroupName(e.target.value)}
-          placeholder="Give your group a name"
-        />
+        <div className="profile-field">
+          <input
+            value={groupName}
+            onChange={(e) => setGroupName(e.target.value)}
+            placeholder="Give your group a name"
+          />
+        </div>
         <button className="profile-mini" type="button" onClick={handleCreate}>create</button>
       </div>
 
@@ -365,7 +367,7 @@ export default function Groups({ onClose }) {
       )}
 
       {error && <p className="profile-field-error">{error}</p>}
-      <button className="profile-mini profile-mini-ghost" type="button" onClick={onClose}>close</button>
+      <button className="profile-mini profile-mini-ghost profile-close" type="button" onClick={onClose}>close</button>
     </div>
   );
 }
