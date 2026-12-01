@@ -15,8 +15,15 @@ import {
   where,
   getDocs,
 } from "firebase/firestore";
+import { avatars } from "../../signup/profilepics";
 
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function initials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (parts[0] || "??").slice(0, 2).toUpperCase();
+}
 
 // make random code
 function randomCode() {
@@ -44,6 +51,8 @@ export default function Groups({ onClose }) {
   const [groupName, setGroupName] = useState("");
   const [createdCode, setCreatedCode] = useState("");
   const [addCodes, setAddCodes] = useState({});
+  const [inviteError, setInviteError] = useState("");
+  const [memberErrors, setMemberErrors] = useState({});
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -75,7 +84,12 @@ export default function Groups({ onClose }) {
           const next = {};
           docs.forEach((d) => {
             if (d.exists()) {
-              next[d.id] = `${d.data().firstName} ${d.data().lastName}`;
+              const data = d.data();
+              const name = `${data.firstName || ""} ${data.lastName || ""}`.trim();
+              next[d.id] = {
+                name: name || "member",
+                avatar: data.avatar,
+              };
             }
           });
           setNames(next);
@@ -90,24 +104,24 @@ export default function Groups({ onClose }) {
   }, []);
 
   async function handleJoin() {
-    setError("");
+    setInviteError("");
     try {
       const myUid = auth.currentUser?.uid;
       if (!myUid) {
-        setError("Log in first");
+        setInviteError("Log in first");
         return;
       }
 
       const code = inviteCode.trim().toUpperCase();
       if (!code) {
-        setError("Invite code cannot be empty");
+        setInviteError("Invite code cannot be empty");
         return;
       }
 
       // Check if the invite code exists
       const snap = await getDocs(query(collection(db, "groups"), where("code", "==", code)));
       if (snap.empty) {
-        setError("Invite code does not exist");
+        setInviteError("Invite code does not exist");
         return;
       }
 
@@ -116,7 +130,7 @@ export default function Groups({ onClose }) {
 
       // Prevent joining a group you are already in
       if (members.includes(myUid)) {
-        setError("Already in this group");
+        setInviteError("Already in this group");
         return;
       }
 
@@ -126,7 +140,7 @@ export default function Groups({ onClose }) {
       });
       setInviteCode("");
     } catch (err) {
-      setError(err.message);
+      setInviteError(err.message);
     }
   }
 
@@ -164,41 +178,45 @@ export default function Groups({ onClose }) {
     }
   }
 
+  function setMemberError(groupId, message) {
+    setMemberErrors((prev) => ({ ...prev, [groupId]: message }));
+  }
+
   async function handleAddMember(group) {
-    setError("");
+    setMemberError(group.id, "");
     try {
       const myUid = auth.currentUser?.uid;
       if (!myUid) {
-        setError("Log in first");
+        setMemberError(group.id, "Log in first");
         return;
       }
 
       // only the lead can add people
       if (group.creatorId !== myUid) {
-        setError("Only the group creator can add members");
+        setMemberError(group.id, "Only the group creator can add members");
         return;
       }
 
       const code = (addCodes[group.id] || "").trim();
       if (!code) {
-        setError("Friend code cannot be empty");
+        setMemberError(group.id, "Friend code cannot be empty");
         return;
       }
 
       // find the person by the friend code on their account
       const snap = await getDocs(query(collection(db, "users"), where("friendCode", "==", code)));
       if (snap.empty) {
-        setError("Friend code does not exist");
+        setMemberError(group.id, "Friend code does not exist");
         return;
       }
 
       const memberId = snap.docs[0].id;
       if (memberId === myUid) {
-        setError("Cannot add yourself");
+        setMemberError(group.id, "Cannot add yourself");
         return;
       }
       if ((group.members || []).includes(memberId)) {
-        setError("Already in this group");
+        setMemberError(group.id, "Already in this group");
         return;
       }
 
@@ -207,7 +225,7 @@ export default function Groups({ onClose }) {
       });
       setAddCodes((prev) => ({ ...prev, [group.id]: "" }));
     } catch (err) {
-      setError(err.message);
+      setMemberError(group.id, err.message);
     }
   }
 
@@ -241,79 +259,113 @@ export default function Groups({ onClose }) {
   return (
     <div>
       <h1>Add to Scurry</h1>
-      <p>Join a crew or start your own</p>
+      <p className="profile-handle">Join a crew or start your own</p>
 
-      <h2>Join a group</h2>
-      <input
-        value={inviteCode}
-        onChange={(e) => setInviteCode(e.target.value)}
-        placeholder="Enter invite code"
-      />
-      <button onClick={handleJoin}>JOIN GROUP</button>
+      <h2 className="profile-subhead">Join a group</h2>
+      <div className="profile-form-row">
+        <div className="profile-field">
+          <input
+            value={inviteCode}
+            onChange={(e) => {
+              setInviteCode(e.target.value);
+              setInviteError("");
+            }}
+            placeholder="Enter invite code"
+            aria-invalid={inviteError ? "true" : undefined}
+            className={inviteError ? "profile-input-invalid" : undefined}
+          />
+          {inviteError && <p className="profile-field-error">{inviteError}</p>}
+        </div>
+        <button className="profile-mini" type="button" onClick={handleJoin}>join</button>
+      </div>
 
-      <p>or</p>
+      <h2 className="profile-subhead">Create a group</h2>
+      <div className="profile-form-row">
+        <input
+          value={groupName}
+          onChange={(e) => setGroupName(e.target.value)}
+          placeholder="Give your group a name"
+        />
+        <button className="profile-mini" type="button" onClick={handleCreate}>create</button>
+      </div>
 
-      <h2>Create a group</h2>
-      <input
-        value={groupName}
-        onChange={(e) => setGroupName(e.target.value)}
-        placeholder="Give your group a name"
-      />
-      <button onClick={handleCreate}>CREATE GROUP</button>
-
-      {/* only show the share box after a group is created */}
       {createdCode && (
-        <div>
-          <h2>Share your invite code</h2>
-          <p>{createdCode}</p>
-          <p>Share this code with friends to grow your crew.</p>
+        <div className="profile-empty-card">
+          <p className="profile-subhead">Share your invite code</p>
+          <p className="profile-name">{createdCode}</p>
+          <p className="profile-handle">Share this code with friends to grow your crew.</p>
         </div>
       )}
 
-      <h2>Your groups</h2>
+      <h2 className="profile-subhead">Your groups</h2>
       {groups.length === 0 ? (
-        <p>none</p>
+        <p className="profile-empty-card">No groups yet. Create one or join with an invite code.</p>
       ) : (
-        <ul>
+        <div className="profile-requests">
           {groups.map((g) => {
             const isLead = g.creatorId === uid;
             return (
-              <li key={g.id}>
-                <p>
-                  {g.name} — {g.code}
-                  {isLead ? " (you are the lead)" : ""}
-                </p>
-                <ul>
-                  {(g.members || []).map((id) => (
-                    <li key={id}>
-                      {names[id] || "member"}
-                      {id === g.creatorId ? " (lead)" : ""}
-                      {isLead && id !== g.creatorId && (
-                        <button onClick={() => handleRemoveMember(g, id)}>remove</button>
-                      )}
-                    </li>
-                  ))}
+              <div key={g.id}>
+                <div className="profile-row">
+                  <span className="profile-avatar" aria-hidden="true">{initials(g.name || "Group")}</span>
+                  <div className="profile-person">
+                    <p className="profile-name">{g.name}</p>
+                    <p className="profile-handle">{g.code}</p>
+                  </div>
+                  <span className="profile-pill">{isLead ? "Lead" : "Member"}</span>
+                </div>
+                <ul className="profile-rows">
+                  {(g.members || []).map((id) => {
+                    const person = names[id];
+                    const memberAvatar = avatars.find((item) => item.id === person?.avatar) || avatars[0];
+                    return (
+                      <li key={id} className="profile-row">
+                        <img className="profile-avatar" src={memberAvatar.src} alt="" />
+                        <div className="profile-person">
+                          <p className="profile-name">{person?.name || "member"}</p>
+                        </div>
+                        <div className="profile-row-actions">
+                          {id === g.creatorId && <span className="profile-pill">Lead</span>}
+                          {isLead && id !== g.creatorId && (
+                            <button
+                              className="profile-mini profile-mini-ghost"
+                              type="button"
+                              onClick={() => handleRemoveMember(g, id)}
+                            >
+                              remove
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
                 {isLead && (
-                  <div>
-                    <input
-                      value={addCodes[g.id] || ""}
-                      onChange={(e) =>
-                        setAddCodes((prev) => ({ ...prev, [g.id]: e.target.value }))
-                      }
-                      placeholder="Enter friend code"
-                    />
-                    <button onClick={() => handleAddMember(g)}>add</button>
+                  <div className="profile-form-row">
+                    <div className="profile-field">
+                      <input
+                        value={addCodes[g.id] || ""}
+                        onChange={(e) => {
+                          setAddCodes((prev) => ({ ...prev, [g.id]: e.target.value }));
+                          setMemberError(g.id, "");
+                        }}
+                        placeholder="Enter friend code"
+                        aria-invalid={memberErrors[g.id] ? "true" : undefined}
+                        className={memberErrors[g.id] ? "profile-input-invalid" : undefined}
+                      />
+                      {memberErrors[g.id] && <p className="profile-field-error">{memberErrors[g.id]}</p>}
+                    </div>
+                    <button className="profile-mini" type="button" onClick={() => handleAddMember(g)}>add</button>
                   </div>
                 )}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       )}
 
-      {error && <p>{error}</p>}
-      <button onClick={onClose}>close</button>
+      {error && <p className="profile-field-error">{error}</p>}
+      <button className="profile-mini profile-mini-ghost" type="button" onClick={onClose}>close</button>
     </div>
   );
 }
