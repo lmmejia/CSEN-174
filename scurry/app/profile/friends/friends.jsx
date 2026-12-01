@@ -21,6 +21,7 @@ export default function Friends({ onClose }) {
   const [requests, setRequests] = useState([]);
   const [outgoing, setOutgoing] = useState([]);
   const [friendCode, setFriendCode] = useState("");
+  const [codeError, setCodeError] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
 
@@ -92,48 +93,48 @@ export default function Friends({ onClose }) {
 
 
   async function handleSendRequest() {
-    setError("");
+    setCodeError("");
     setInfo("");
     try {
       const myUid = auth.currentUser?.uid;
       if(!myUid) {
-        setError("Log in first");
+        setCodeError("Log in first");
         return;
       }
       const myDoc = await getDoc(doc(db, "users", myUid));
       const code = friendCode.trim();
       if(!code) {
-        setError("Enter a friend code");
+        setCodeError("Enter a friend code");
         return;
       }
       const snap = await getDocs(query(collection(db, "users"), where("friendCode", "==", code)));
       if(snap.empty) {
-        setError("No user found with that friend code");
+        setCodeError("No user found with that friend code");
         return;
       }
       const friendUid = snap.docs[0].id;
       if (friendUid === myUid) {
-        setError("You cannot add yourself as a friend");
+        setCodeError("You cannot add yourself as a friend");
         return;
       }
 
       //check for already friends
       if((myDoc.data()?.friends || []).includes(friendUid)) {
-        setError("User is already a friend");
+        setCodeError("User is already a friend");
         return;
       }
 
       //check if request already sent to you: accept it
       const incoming = await getDoc(doc(db, "friendRequests", `${friendUid}_${myUid}`));
       if(incoming.exists()) {
-        setError("Friend request already sent to you. Accept it below");
+        setCodeError("Friend request already sent to you. Accept it below");
         return;
       }
 
       //you already sent a request to them
       const outgoing = await getDoc(doc(db, "friendRequests", `${myUid}_${friendUid}`));
       if(outgoing.exists()) {
-        setError("You already sent a friend request to this user");
+        setCodeError("You already sent a friend request to this user");
         return;
       }
       
@@ -145,7 +146,7 @@ export default function Friends({ onClose }) {
       setFriendCode("");
       setInfo("Friend request sent!");
     }catch(err) {
-      setError(err.message);
+      setCodeError(err.message);
     }
   }
 
@@ -272,15 +273,24 @@ export default function Friends({ onClose }) {
         </ul>
       )}
 
-      <input
-        value={friendCode}
-        onChange={(e) => setFriendCode(e.target.value)}
-        placeholder="Enter friend code"
-      />
-
-      <button onClick={handleSendRequest}>send request</button>
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      {info && <p style={{ color: "green" }}>{info}</p>}
+      <div className="profile-form-row">
+        <div className="profile-field">
+          <input
+            value={friendCode}
+            onChange={(e) => {
+              setFriendCode(e.target.value);
+              setCodeError("");
+            }}
+            placeholder="Enter friend code"
+            aria-invalid={codeError ? "true" : undefined}
+            className={codeError ? "profile-input-invalid" : undefined}
+          />
+          {codeError && <p className="profile-field-error">{codeError}</p>}
+          {info && <p className="profile-field-note">{info}</p>}
+        </div>
+        <button className="profile-mini" type="button" onClick={handleSendRequest}>send request</button>
+      </div>
+      {error && <p className="profile-field-error">{error}</p>}
 
       <button onClick={onClose}>close</button>
     </div>

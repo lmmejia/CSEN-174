@@ -51,6 +51,8 @@ export default function Groups({ onClose }) {
   const [groupName, setGroupName] = useState("");
   const [createdCode, setCreatedCode] = useState("");
   const [addCodes, setAddCodes] = useState({});
+  const [inviteError, setInviteError] = useState("");
+  const [memberErrors, setMemberErrors] = useState({});
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -102,24 +104,24 @@ export default function Groups({ onClose }) {
   }, []);
 
   async function handleJoin() {
-    setError("");
+    setInviteError("");
     try {
       const myUid = auth.currentUser?.uid;
       if (!myUid) {
-        setError("Log in first");
+        setInviteError("Log in first");
         return;
       }
 
       const code = inviteCode.trim().toUpperCase();
       if (!code) {
-        setError("Invite code cannot be empty");
+        setInviteError("Invite code cannot be empty");
         return;
       }
 
       // Check if the invite code exists
       const snap = await getDocs(query(collection(db, "groups"), where("code", "==", code)));
       if (snap.empty) {
-        setError("Invite code does not exist");
+        setInviteError("Invite code does not exist");
         return;
       }
 
@@ -128,7 +130,7 @@ export default function Groups({ onClose }) {
 
       // Prevent joining a group you are already in
       if (members.includes(myUid)) {
-        setError("Already in this group");
+        setInviteError("Already in this group");
         return;
       }
 
@@ -138,7 +140,7 @@ export default function Groups({ onClose }) {
       });
       setInviteCode("");
     } catch (err) {
-      setError(err.message);
+      setInviteError(err.message);
     }
   }
 
@@ -176,41 +178,45 @@ export default function Groups({ onClose }) {
     }
   }
 
+  function setMemberError(groupId, message) {
+    setMemberErrors((prev) => ({ ...prev, [groupId]: message }));
+  }
+
   async function handleAddMember(group) {
-    setError("");
+    setMemberError(group.id, "");
     try {
       const myUid = auth.currentUser?.uid;
       if (!myUid) {
-        setError("Log in first");
+        setMemberError(group.id, "Log in first");
         return;
       }
 
       // only the lead can add people
       if (group.creatorId !== myUid) {
-        setError("Only the group creator can add members");
+        setMemberError(group.id, "Only the group creator can add members");
         return;
       }
 
       const code = (addCodes[group.id] || "").trim();
       if (!code) {
-        setError("Friend code cannot be empty");
+        setMemberError(group.id, "Friend code cannot be empty");
         return;
       }
 
       // find the person by the friend code on their account
       const snap = await getDocs(query(collection(db, "users"), where("friendCode", "==", code)));
       if (snap.empty) {
-        setError("Friend code does not exist");
+        setMemberError(group.id, "Friend code does not exist");
         return;
       }
 
       const memberId = snap.docs[0].id;
       if (memberId === myUid) {
-        setError("Cannot add yourself");
+        setMemberError(group.id, "Cannot add yourself");
         return;
       }
       if ((group.members || []).includes(memberId)) {
-        setError("Already in this group");
+        setMemberError(group.id, "Already in this group");
         return;
       }
 
@@ -219,7 +225,7 @@ export default function Groups({ onClose }) {
       });
       setAddCodes((prev) => ({ ...prev, [group.id]: "" }));
     } catch (err) {
-      setError(err.message);
+      setMemberError(group.id, err.message);
     }
   }
 
@@ -257,11 +263,19 @@ export default function Groups({ onClose }) {
 
       <h2 className="profile-subhead">Join a group</h2>
       <div className="profile-form-row">
-        <input
-          value={inviteCode}
-          onChange={(e) => setInviteCode(e.target.value)}
-          placeholder="Enter invite code"
-        />
+        <div className="profile-field">
+          <input
+            value={inviteCode}
+            onChange={(e) => {
+              setInviteCode(e.target.value);
+              setInviteError("");
+            }}
+            placeholder="Enter invite code"
+            aria-invalid={inviteError ? "true" : undefined}
+            className={inviteError ? "profile-input-invalid" : undefined}
+          />
+          {inviteError && <p className="profile-field-error">{inviteError}</p>}
+        </div>
         <button className="profile-mini" type="button" onClick={handleJoin}>join</button>
       </div>
 
@@ -328,13 +342,19 @@ export default function Groups({ onClose }) {
                 </ul>
                 {isLead && (
                   <div className="profile-form-row">
-                    <input
-                      value={addCodes[g.id] || ""}
-                      onChange={(e) =>
-                        setAddCodes((prev) => ({ ...prev, [g.id]: e.target.value }))
-                      }
-                      placeholder="Enter friend code"
-                    />
+                    <div className="profile-field">
+                      <input
+                        value={addCodes[g.id] || ""}
+                        onChange={(e) => {
+                          setAddCodes((prev) => ({ ...prev, [g.id]: e.target.value }));
+                          setMemberError(g.id, "");
+                        }}
+                        placeholder="Enter friend code"
+                        aria-invalid={memberErrors[g.id] ? "true" : undefined}
+                        className={memberErrors[g.id] ? "profile-input-invalid" : undefined}
+                      />
+                      {memberErrors[g.id] && <p className="profile-field-error">{memberErrors[g.id]}</p>}
+                    </div>
                     <button className="profile-mini" type="button" onClick={() => handleAddMember(g)}>add</button>
                   </div>
                 )}
@@ -344,7 +364,7 @@ export default function Groups({ onClose }) {
         </div>
       )}
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p className="profile-field-error">{error}</p>}
       <button className="profile-mini profile-mini-ghost" type="button" onClick={onClose}>close</button>
     </div>
   );

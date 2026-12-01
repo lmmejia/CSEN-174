@@ -342,15 +342,45 @@
 
 .profile-form-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   margin: 0.35rem 0 0.15rem;
 }
 
-.profile-form-row input {
+.profile-field {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
+}
+
+.profile-form-row .profile-field input,
+.profile-modal .profile-field input {
+  width: 100%;
   margin: 0;
+}
+
+.profile-field-error,
+.profile-field-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.profile-field-error {
+  color: #a33b2b;
+}
+
+.profile-field-note {
+  color: #3d6b45;
+}
+
+.profile-modal input.profile-input-invalid {
+  border-color: #a33b2b;
+}
+
+.profile-form-row .profile-mini {
+  margin-top: 0.15rem;
 }
 
 .profile-modal .profile-requests {
