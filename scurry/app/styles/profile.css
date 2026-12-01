@@ -340,6 +340,28 @@
   margin: 0;
 }
 
+.profile-form-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.profile-form-row input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.profile-modal .profile-requests {
+  margin-top: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.profile-modal .profile-requests .profile-rows {
+  margin-top: 0.55rem;
+}
+
 .profile-modal .profile-subhead {
   margin-top: 1rem;
 }

@@ -15,8 +15,15 @@ import {
   where,
   getDocs,
 } from "firebase/firestore";
+import { avatars } from "../../signup/profilepics";
 
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function initials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (parts[0] || "??").slice(0, 2).toUpperCase();
+}
 
 // make random code
 function randomCode() {
@@ -75,7 +82,12 @@ export default function Groups({ onClose }) {
           const next = {};
           docs.forEach((d) => {
             if (d.exists()) {
-              next[d.id] = `${d.data().firstName} ${d.data().lastName}`;
+              const data = d.data();
+              const name = `${data.firstName || ""} ${data.lastName || ""}`.trim();
+              next[d.id] = {
+                name: name || "member",
+                avatar: data.avatar,
+              };
             }
           });
           setNames(next);
@@ -241,61 +253,81 @@ export default function Groups({ onClose }) {
   return (
     <div>
       <h1>Add to Scurry</h1>
-      <p>Join a crew or start your own</p>
+      <p className="profile-handle">Join a crew or start your own</p>
 
-      <h2>Join a group</h2>
-      <input
-        value={inviteCode}
-        onChange={(e) => setInviteCode(e.target.value)}
-        placeholder="Enter invite code"
-      />
-      <button onClick={handleJoin}>JOIN GROUP</button>
+      <h2 className="profile-subhead">Join a group</h2>
+      <div className="profile-form-row">
+        <input
+          value={inviteCode}
+          onChange={(e) => setInviteCode(e.target.value)}
+          placeholder="Enter invite code"
+        />
+        <button className="profile-mini" type="button" onClick={handleJoin}>join</button>
+      </div>
 
-      <p>or</p>
+      <h2 className="profile-subhead">Create a group</h2>
+      <div className="profile-form-row">
+        <input
+          value={groupName}
+          onChange={(e) => setGroupName(e.target.value)}
+          placeholder="Give your group a name"
+        />
+        <button className="profile-mini" type="button" onClick={handleCreate}>create</button>
+      </div>
 
-      <h2>Create a group</h2>
-      <input
-        value={groupName}
-        onChange={(e) => setGroupName(e.target.value)}
-        placeholder="Give your group a name"
-      />
-      <button onClick={handleCreate}>CREATE GROUP</button>
-
-      {/* only show the share box after a group is created */}
       {createdCode && (
-        <div>
-          <h2>Share your invite code</h2>
-          <p>{createdCode}</p>
-          <p>Share this code with friends to grow your crew.</p>
+        <div className="profile-empty-card">
+          <p className="profile-subhead">Share your invite code</p>
+          <p className="profile-name">{createdCode}</p>
+          <p className="profile-handle">Share this code with friends to grow your crew.</p>
         </div>
       )}
 
-      <h2>Your groups</h2>
+      <h2 className="profile-subhead">Your groups</h2>
       {groups.length === 0 ? (
-        <p>none</p>
+        <p className="profile-empty-card">No groups yet. Create one or join with an invite code.</p>
       ) : (
-        <ul>
+        <div className="profile-requests">
           {groups.map((g) => {
             const isLead = g.creatorId === uid;
             return (
-              <li key={g.id}>
-                <p>
-                  {g.name} — {g.code}
-                  {isLead ? " (you are the lead)" : ""}
-                </p>
-                <ul>
-                  {(g.members || []).map((id) => (
-                    <li key={id}>
-                      {names[id] || "member"}
-                      {id === g.creatorId ? " (lead)" : ""}
-                      {isLead && id !== g.creatorId && (
-                        <button onClick={() => handleRemoveMember(g, id)}>remove</button>
-                      )}
-                    </li>
-                  ))}
+              <div key={g.id}>
+                <div className="profile-row">
+                  <span className="profile-avatar" aria-hidden="true">{initials(g.name || "Group")}</span>
+                  <div className="profile-person">
+                    <p className="profile-name">{g.name}</p>
+                    <p className="profile-handle">{g.code}</p>
+                  </div>
+                  <span className="profile-pill">{isLead ? "Lead" : "Member"}</span>
+                </div>
+                <ul className="profile-rows">
+                  {(g.members || []).map((id) => {
+                    const person = names[id];
+                    const memberAvatar = avatars.find((item) => item.id === person?.avatar) || avatars[0];
+                    return (
+                      <li key={id} className="profile-row">
+                        <img className="profile-avatar" src={memberAvatar.src} alt="" />
+                        <div className="profile-person">
+                          <p className="profile-name">{person?.name || "member"}</p>
+                        </div>
+                        <div className="profile-row-actions">
+                          {id === g.creatorId && <span className="profile-pill">Lead</span>}
+                          {isLead && id !== g.creatorId && (
+                            <button
+                              className="profile-mini profile-mini-ghost"
+                              type="button"
+                              onClick={() => handleRemoveMember(g, id)}
+                            >
+                              remove
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
                 {isLead && (
-                  <div>
+                  <div className="profile-form-row">
                     <input
                       value={addCodes[g.id] || ""}
                       onChange={(e) =>
@@ -303,17 +335,17 @@ export default function Groups({ onClose }) {
                       }
                       placeholder="Enter friend code"
                     />
-                    <button onClick={() => handleAddMember(g)}>add</button>
+                    <button className="profile-mini" type="button" onClick={() => handleAddMember(g)}>add</button>
                   </div>
                 )}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       )}
 
-      {error && <p>{error}</p>}
-      <button onClick={onClose}>close</button>
+      {error && <p style={{ color: "red" }}>{error}</p>}
+      <button className="profile-mini profile-mini-ghost" type="button" onClick={onClose}>close</button>
     </div>
   );
 }
