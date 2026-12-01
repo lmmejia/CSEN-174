@@ -39,7 +39,7 @@ export default function Navbar() {
 
   async function handleLogout() {
     await signOut(auth);
-    window.location.href = "/login";
+    window.location.href = "/";
   }
 
   return (

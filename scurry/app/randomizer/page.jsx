@@ -147,7 +147,7 @@ export default function RandomizerPage() {
         {status === "signed-out" && (
           <>
             <p className="randomizer-lead">Log in and join a group to pick someone at random.</p>
-            <Link className="btn" href="/login">log in</Link>
+            <Link className="btn" href="/">log in</Link>
           </>
         )}
 
