@@ -5,6 +5,7 @@ import "./styles/landing.css";
 export default function Landing() {
   return (
     <main className="landing-container">
+      <img className="landing-logo" src="/scurry.png" alt="Scurry squirrel" />
       <h1>Welcome to Scurry!</h1>
       <p>Do not waste time, start scurrying around campus</p>
 

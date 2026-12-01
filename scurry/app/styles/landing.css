@@ -7,6 +7,13 @@
     min-height: 100vh;
 }
 
+.landing-logo {
+    width: min(22rem, 86vw);
+    height: auto;
+    margin-top: 2.5rem;
+    border-radius: 1.25rem;
+}
+
 .button-container {
     display: flex;
     gap: 1.5rem;

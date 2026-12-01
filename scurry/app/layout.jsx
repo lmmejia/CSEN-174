@@ -9,6 +9,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <title>Scurry</title>
+        <link rel="icon" href="/scurry.png" type="image/png" />
       </head>
       <body>
         <Navbar />
