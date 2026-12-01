@@ -22,15 +22,24 @@ body:has(.login-page) {
 .login-aside {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   padding: 72px 64px;
+  text-align: center;
   background: #c4a484;
+}
+
+.landing-logo {
+  width: min(16rem, 78%);
+  height: auto;
+  margin-bottom: 1.5rem;
+  border-radius: 1.25rem;
 }
 
 .login-title {
   margin: 0;
-  max-width: 10ch;
-  font-size: clamp(2.6rem, 4vw, 4rem);
+  max-width: 12ch;
+  font-size: clamp(2.4rem, 4vw, 3.6rem);
   font-weight: 800;
   line-height: 0.95;
   letter-spacing: 0.04em;
@@ -40,7 +49,7 @@ body:has(.login-page) {
 
 .login-subtitle {
   margin: 18px 0 0;
-  max-width: 22ch;
+  max-width: 28ch;
   color: #6b513c;
   font-size: 1.2rem;
   font-weight: 700;
@@ -121,22 +130,6 @@ body:has(.login-page) {
 
 .login-body .login-submit:hover {
   background: var(--brown-dark);
-  color: #fff;
-}
-
-.login-body .login-google {
-  width: 100%;
-  margin: 12px 0 0;
-  padding: 12px 18px;
-  border: 1.5px solid #6b513c;
-  border-radius: 14px;
-  background: transparent;
-  color: #6b513c;
-  font-weight: 800;
-}
-
-.login-body .login-google:hover {
-  background: #6b513c;
   color: #fff;
 }
 
